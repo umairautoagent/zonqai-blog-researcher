@@ -1,0 +1,60 @@
+{
+  "app_name": "ZonqAI Blog Researcher",
+  "version": "1.0.0",
+  "ai": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "ollama_base_url": "http://localhost:11434",
+    "temperature": 0.3,
+    "timeout_seconds": 60,
+    "enable_ai_analysis": true
+  },
+  "research_defaults": {
+    "mode": "both",
+    "website_name": "ZonqAI Blog",
+    "website_url": "https://example.com",
+    "niche": "Artificial Intelligence",
+    "target_country": "United States",
+    "target_region": "",
+    "target_audience": "Tech founders, marketers, and business decision-makers",
+    "language": "English",
+    "industry_category": "Technology & AI",
+    "content_type": "Informational",
+    "research_period": "30 days",
+    "topic_count": 20,
+    "min_word_count": 1500,
+    "max_word_count": 2800,
+    "seo_difficulty_preference": "Low to Medium",
+    "target_search_intent": "Informational",
+    "publishing_frequency": "3 posts per week"
+  },
+  "sources": {
+    "respect_robots_txt": true,
+    "use_playwright_fallback": false,
+    "request_delay_seconds": 0.6,
+    "request_timeout_seconds": 15,
+    "max_retries": 2,
+    "enabled_sources": [
+      "google_news",
+      "google_autocomplete",
+      "google_trends",
+      "bing_news",
+      "bing_autocomplete",
+      "reddit",
+      "wikipedia",
+      "youtube",
+      "hackernews",
+      "openalex",
+      "web_serp"
+    ]
+  },
+  "storage": {
+    "data_dir": "",
+    "export_dir": "",
+    "auto_backup_on_export": true
+  },
+  "ui": {
+    "theme": "dark"
+  },
+  "notes": "API keys are NEVER stored in this file. Configure keys inside the Settings screen, which stores them in Windows Credential Manager (via keyring)."
+}

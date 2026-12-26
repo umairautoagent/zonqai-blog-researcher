@@ -1,0 +1,95 @@
+name: Build Windows Desktop Executable & Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONPATH: .
+        run: pytest -v
+
+      - name: Build Windows Executable with PyInstaller
+        run: pyinstaller --clean --noconfirm zonqai_blog_researcher.spec
+
+      - name: Verify compiled Windows EXE exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist\ZonqAI_Blog_Researcher\ZonqAI_Blog_Researcher.exe")) {
+            throw "ZonqAI_Blog_Researcher.exe was not generated!"
+          }
+          Get-Item "dist\ZonqAI_Blog_Researcher\ZonqAI_Blog_Researcher.exe" | Format-List Name, Length
+
+      - name: Zip Portable Windows Distribution
+        shell: pwsh
+        run: Compress-Archive -Path dist\ZonqAI_Blog_Researcher\* -DestinationPath ZonqAI_Blog_Researcher_Windows_Portable_x64.zip -Force
+
+      - name: Build Windows Installer Setup (.exe) with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $defaultPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $defaultPath) {
+              $isccPath = $defaultPath
+            } else {
+              choco install innosetup -y --no-progress
+              $isccPath = $defaultPath
+            }
+          } else {
+            $isccPath = $iscc.Source
+          }
+          & $isccPath scripts\zonqai_installer.iss
+          Get-Item "dist\installer\ZonqAI_Blog_Researcher_Setup_v1.0.0.exe" | Format-List Name, Length
+
+      - name: Upload Windows Portable & Installer Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZonqAI_Blog_Researcher_Windows_Release
+          path: |
+            ZonqAI_Blog_Researcher_Windows_Portable_x64.zip
+            dist/installer/ZonqAI_Blog_Researcher_Setup_v1.0.0.exe
+
+      - name: Publish Direct Download Assets to GitHub Release v1.0.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "v1.0.0"
+          $exists = gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag `
+              dist/installer/ZonqAI_Blog_Researcher_Setup_v1.0.0.exe `
+              ZonqAI_Blog_Researcher_Windows_Portable_x64.zip `
+              sample_output/exports/AI_Blog_Research_Report_2026_12_25.xlsx `
+              --title "ZonqAI Blog Researcher v1.0.0 (Windows 10/11)" `
+              --notes "Native Windows 10/11 desktop software build including Inno Setup installer (.exe), portable Windows .exe ZIP, and sample 8-sheet 20-blog Excel report."
+          } else {
+            gh release upload $tag `
+              dist/installer/ZonqAI_Blog_Researcher_Setup_v1.0.0.exe `
+              ZonqAI_Blog_Researcher_Windows_Portable_x64.zip `
+              sample_output/exports/AI_Blog_Research_Report_2026_12_25.xlsx `
+              --clobber
+          }

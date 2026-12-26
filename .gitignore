@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.secrets.vault
+*.log
+sample_output/zonqai_research.db*
+sample_output/config.json
+sample_output/logs/
+sample_output/backups/
